@@ -1,35 +1,38 @@
-### Info
+### App info
 GET http://localhost:8080/api/info
 
-### All customers
-GET http://localhost:8080/api/customers
+### All products
+GET http://localhost:8080/api/products
 
-### Customer by id
-GET http://localhost:8080/api/customers/1
+### Filter products by name
+GET http://localhost:8080/api/products?name=phone
 
-### Create
-POST http://localhost:8080/api/customers
+### One product by id
+GET http://localhost:8080/api/products/1
+
+### Create product (201)
+POST http://localhost:8080/api/products
 Content-Type: application/json
 
-{"firstName":"John","lastName":"Smith"}
+{"name":"USB-C Cable","description":"1m, braided","price":12.99,"stock":50}
 
-### Update
-PUT http://localhost:8080/api/customers/1
+### Update product (200)
+PUT http://localhost:8080/api/products/1
 Content-Type: application/json
 
-{"firstName":"Jack","lastName":"Bauer-Updated"}
+{"name":"Wireless Headphones","description":"Bluetooth, black, updated","price":54.99,"stock":18}
 
-### Filter by name
-GET http://localhost:8080/api/customers?name=Bauer
+### Delete product (204)
+DELETE http://localhost:8080/api/products/5
 
-### Error: not found (404)
-GET http://localhost:8080/api/customers/9999
+### Product not found (404)
+GET http://localhost:8080/api/products/9999
 
-### Error: bad request (400)
-POST http://localhost:8080/api/customers
+### Invalid product (400 - price must be > 0)
+POST http://localhost:8080/api/products
 Content-Type: application/json
 
-{"firstName":"","lastName":""}
+{"name":"Bad Product","description":"no price","price":0,"stock":5}
 
-### Delete
-DELETE http://localhost:8080/api/customers/1
+### Statistics
+GET http://localhost:8080/api/products/statistics

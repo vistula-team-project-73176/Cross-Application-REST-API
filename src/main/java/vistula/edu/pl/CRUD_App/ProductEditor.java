@@ -3,28 +3,32 @@ package vistula.edu.pl.CRUD_App;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.KeyNotifier;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.BigDecimalField;
+import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.UIScope;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.math.BigDecimal;
+
 @SpringComponent
 @UIScope
-public class CustomerEditor extends VerticalLayout implements KeyNotifier {
+public class ProductEditor extends VerticalLayout implements KeyNotifier {
 
-    private final CustomerRepository repository;
+    private final ProductRepository repository;
 
-    private Customer customer;
+    private Product product;
 
-    /* Fields to edit properties in Customer entity */
-    TextField firstName = new TextField("First name");
-    TextField lastName = new TextField("Last name");
-    ComboBox<String> sex = new ComboBox<>("Sex"); // <-- 1. Added ComboBox for sex
+    /* Fields to edit properties in Product entity */
+    TextField name = new TextField("Name");
+    TextField description = new TextField("Description");
+    BigDecimalField price = new BigDecimalField("Price");
+    IntegerField stock = new IntegerField("Stock");
 
     /* Action buttons */
     Button save = new Button("Save", VaadinIcon.CHECK.create());
@@ -32,23 +36,21 @@ public class CustomerEditor extends VerticalLayout implements KeyNotifier {
     Button delete = new Button("Delete", VaadinIcon.TRASH.create());
     HorizontalLayout actions = new HorizontalLayout(save, cancel, delete);
 
-    Binder<Customer> binder = new Binder<>(Customer.class);
+    Binder<Product> binder = new Binder<>(Product.class);
     private ChangeHandler changeHandler;
 
     @Autowired
-    public CustomerEditor(CustomerRepository repository) {
+    public ProductEditor(ProductRepository repository) {
         this.repository = repository;
 
-        // Configure ComboBox options
-        sex.setItems("Male", "Female", "Other");
+        price.setPrefixComponent(new com.vaadin.flow.component.html.Span("$"));
+        stock.setMin(0);
 
-        // 2. Add sex field to the layout
-        add(firstName, lastName, sex, actions);
+        add(name, description, price, stock, actions);
 
         // bind using naming convention
         binder.bindInstanceFields(this);
 
-        // Configure and style components
         setSpacing(true);
 
         save.getElement().getThemeList().add("primary");
@@ -58,17 +60,21 @@ public class CustomerEditor extends VerticalLayout implements KeyNotifier {
 
         save.addClickListener(e -> save());
         delete.addClickListener(e -> delete());
-        cancel.addClickListener(e -> editCustomer(customer));
+        cancel.addClickListener(e -> editProduct(product));
         setVisible(false);
     }
 
     void delete() {
-        repository.delete(customer);
+        repository.delete(product);
         changeHandler.onChange();
     }
 
     void save() {
-        repository.save(customer);
+        // Guard against empty fields coming from the form
+        if (product.getPrice() == null) {
+            product.setPrice(BigDecimal.ZERO);
+        }
+        repository.save(product);
         changeHandler.onChange();
     }
 
@@ -76,24 +82,24 @@ public class CustomerEditor extends VerticalLayout implements KeyNotifier {
         void onChange();
     }
 
-    public final void editCustomer(Customer c) {
-        if (c == null) {
+    public final void editProduct(Product p) {
+        if (p == null) {
             setVisible(false);
             return;
         }
-        final boolean persisted = c.getId() != null;
+        final boolean persisted = p.getId() != null;
         if (persisted) {
-            customer = repository.findById(c.getId()).get();
+            product = repository.findById(p.getId()).get();
         } else {
-            customer = c;
+            product = p;
         }
         cancel.setVisible(persisted);
 
-        binder.setBean(customer);
+        binder.setBean(product);
 
         setVisible(true);
 
-        firstName.focus();
+        name.focus();
     }
 
     public void setChangeHandler(ChangeHandler h) {

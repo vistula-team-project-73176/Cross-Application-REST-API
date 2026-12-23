@@ -8,6 +8,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
+import java.math.BigDecimal;
+
 @SpringBootApplication
 public class CrudApplication {
 
@@ -18,39 +20,23 @@ public class CrudApplication {
     }
 
     @Bean
-    public CommandLineRunner loadData(CustomerRepository repository) {
+    public CommandLineRunner loadData(ProductRepository repository) {
         return (args) -> {
-            // save a couple of customers
-            repository.save(new Customer("Jamal", "Harton"));
-            repository.save(new Customer("Krissy", "McLauren"));
-            repository.save(new Customer("Dante", "Jones"));
-            repository.save(new Customer("Keke", "Palmer"));
-            repository.save(new Customer("Miles", "Morales"));
-            
-            // fetch all customers
-            log.info("Customers found with findAll():");
-            log.info("-------------------------------");
-            for (Customer customer : repository.findAll()) {
-                log.info(customer.toString());
+            // Seed products only if the table is empty (avoids duplicates on Postgres restart)
+            if (repository.count() == 0) {
+                repository.save(new Product("Wireless Headphones", "Bluetooth, black", new BigDecimal("49.99"), 20));
+                repository.save(new Product("Smartphone", "Android, 128 GB", new BigDecimal("599.00"), 10));
+                repository.save(new Product("Laptop Backpack", "Waterproof, 15 inch", new BigDecimal("39.50"), 35));
+                repository.save(new Product("Coffee Mug", "Ceramic, 350 ml", new BigDecimal("9.99"), 100));
+                repository.save(new Product("Mechanical Keyboard", "RGB, hot-swappable", new BigDecimal("89.90"), 15));
             }
-            log.info("");
 
-            // fetch an individual customer by ID
-            Customer customer = repository.findById(1L).get();
-            log.info("Customer found with findOne(1L):");
-            log.info("--------------------------------");
-            log.info(customer.toString());
-            log.info("");
-
-            // fetch customers by last name
-            log.info("Customer found with findByLastNameStartsWithIgnoreCase('Bauer'):");
-            log.info("--------------------------------------------");
-            for (Customer bauer : repository
-                    .findByLastNameStartsWithIgnoreCase("Bauer")) {
-                log.info(bauer.toString());
+            log.info("Products found with findAll():");
+            log.info("-------------------------------");
+            for (Product product : repository.findAll()) {
+                log.info(product.toString());
             }
             log.info("");
         };
     }
-
 }
