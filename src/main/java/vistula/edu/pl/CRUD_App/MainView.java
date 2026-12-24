@@ -4,6 +4,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridSortOrder;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -15,42 +16,41 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 
 @Route
 public class MainView extends VerticalLayout {
 
     private final ProductRepository repo;
-
     private final ProductEditor editor;
+    private final PartnerProductClient partnerClient;
 
-    final Grid<Product> grid;
+    private final Grid<Product> grid = new Grid<>(Product.class);
+    private final TextField filter = new TextField();
+    private final Button addNewBtn = new Button("New product", VaadinIcon.PLUS.create());
+    private final Button sortNameBtn = new Button("Sort by Name", VaadinIcon.ARROW_UP.create());
 
-    final TextField filter;
-
-    private final Button addNewBtn;
-
-    private final Button sortNameBtn;
+    private final Grid<PartnerProductClient.PartnerProduct> partnerGrid = new Grid<>();
+    private final Span partnerStatus = new Span();
 
     private boolean isAscending = true;
 
-    public MainView(ProductRepository repo, ProductEditor editor) {
+    public MainView(
+            ProductRepository repo,
+            ProductEditor editor,
+            PartnerProductClient partnerClient
+    ) {
         this.repo = repo;
         this.editor = editor;
-        this.grid = new Grid<>(Product.class);
-        this.filter = new TextField();
-        this.addNewBtn = new Button("New product", VaadinIcon.PLUS.create());
+        this.partnerClient = partnerClient;
 
-        this.sortNameBtn = new Button("Sort by Name", VaadinIcon.ARROW_UP.create());
-
-        H2 tableHeader = new H2("List of Products");
+        H2 localHeader = new H2("Our Products — Student 73176");
 
         HorizontalLayout actions = new HorizontalLayout(filter, addNewBtn, sortNameBtn);
 
-        add(tableHeader, actions, grid, editor);
-
         grid.setHeight("300px");
         grid.setColumns("id", "name", "description", "price", "stock");
-
         grid.getColumnByKey("id").setWidth("50px").setFlexGrow(0);
 
         Grid.Column<Product> nameColumn = grid.getColumnByKey("name")
@@ -60,7 +60,7 @@ public class MainView extends VerticalLayout {
                     return name1.compareToIgnoreCase(name2);
                 });
 
-        filter.setPlaceholder("Filter by name");
+        filter.setPlaceholder("Filter our products by name");
 
         sortNameBtn.addClickListener(e -> {
             if (isAscending) {
@@ -80,26 +80,59 @@ public class MainView extends VerticalLayout {
         filter.setValueChangeMode(ValueChangeMode.LAZY);
         filter.addValueChangeListener(e -> listProducts(e.getValue()));
 
-        grid.asSingleSelect().addValueChangeListener(e -> {
-            editor.editProduct(e.getValue());
-        });
+        grid.asSingleSelect().addValueChangeListener(e ->
+                editor.editProduct(e.getValue())
+        );
 
-        addNewBtn.addClickListener(e -> editor.editProduct(
-                new Product("", "", BigDecimal.ZERO, 0)));
+        addNewBtn.addClickListener(e ->
+                editor.editProduct(new Product("", "", BigDecimal.ZERO, 0))
+        );
 
         editor.setChangeHandler(() -> {
             editor.setVisible(false);
             listProducts(filter.getValue());
         });
 
+        H2 partnerHeader = new H2("External Supplier Products — Sean Mashava (73484)");
+
+        partnerGrid.setHeight("300px");
+        partnerGrid.addColumn(PartnerProductClient.PartnerProduct::id).setHeader("ID");
+        partnerGrid.addColumn(PartnerProductClient.PartnerProduct::name).setHeader("Name");
+        partnerGrid.addColumn(PartnerProductClient.PartnerProduct::description)
+                .setHeader("Description");
+        partnerGrid.addColumn(PartnerProductClient.PartnerProduct::price).setHeader("Price");
+        partnerGrid.addColumn(PartnerProductClient.PartnerProduct::stock).setHeader("Stock");
+
+        Button refreshPartnerBtn = new Button("Refresh partner products");
+        refreshPartnerBtn.addClickListener(e -> loadPartnerProducts());
+
+        add(localHeader, actions, grid, editor,
+                partnerHeader, partnerStatus, refreshPartnerBtn, partnerGrid);
+
         listProducts(null);
+        loadPartnerProducts();
     }
 
-    void listProducts(String filterText) {
+    private void listProducts(String filterText) {
         if (StringUtils.hasText(filterText)) {
             grid.setItems(repo.findByNameContainingIgnoreCase(filterText));
         } else {
             grid.setItems(repo.findAll());
+        }
+    }
+
+    private void loadPartnerProducts() {
+        Optional<List<PartnerProductClient.PartnerProduct>> result =
+                partnerClient.fetchProducts();
+
+        if (result.isPresent()) {
+            partnerGrid.setItems(result.get());
+            partnerStatus.setText("Source: partner's REST API");
+        } else {
+            partnerGrid.setItems(List.of());
+            partnerStatus.setText(
+                    "Partner API unavailable. Your local products are still available."
+            );
         }
     }
 }
